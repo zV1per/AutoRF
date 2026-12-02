@@ -119,7 +119,9 @@ if __name__ == "__main__":
     
     # Save a new configuration
     new_config = {
-        "llm_api_endpoint": "https://api.openai.com",
-        "llm_api_key": "your-api-key-here"
+        "llm_api_endpoint": "https://openai.com",
+        "llm_api_key": "sk-585e48fc27074772be07b48035aee77d"
+
+
     }
     config_manager.save_config(new_config, "new_config")

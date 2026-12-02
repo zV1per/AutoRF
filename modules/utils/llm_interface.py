@@ -2,6 +2,7 @@ import os
 import yaml
 import time
 import abc
+import json
 from typing import Dict, Any
 from pydantic import BaseModel
 
@@ -193,8 +194,90 @@ class LLMInterface(abc.ABC):
             return response
 
 
-    def get_json_response(self, messages: list[Dict], schema) -> tuple[str, BaseModel]:
-        
+    def get_json_response(
+        self, messages: list[Dict], schema
+    ) -> tuple[str, BaseModel]:
+
+        assert issubclass(schema, BaseModel), (
+            "Schema must be a Pydantic model class"
+        )
+
+        messages = [dict(message) for message in messages]
+
+        json_prompt = (
+            "\nReturn exactly one valid JSON object matching "
+            "the following JSON Schema. "
+            "Do not include Markdown, code fences, explanations, "
+            "or additional text. Use valid JSON escaping.\n"
+            + json.dumps(
+                schema.model_json_schema(),
+                ensure_ascii=False
+            )
+        )
+
+        if "deepseek" in self.model_name.lower():
+            self.logger.info(
+                "DeepSeek model detected, using two-stage JSON output..."
+            )
+
+            reasoning_response = self.get_string_response(messages)
+
+            messages.append({
+                "role": "assistant",
+                "content": reasoning_response
+            })
+
+            messages.append({
+                "role": "user",
+                "content": (
+                    "Summarize your previous response."
+                    + json_prompt
+                )
+            })
+
+            json_response = self.get_string_response(messages)
+
+            response = reasoning_response + "\n\n" + json_response
+
+        else:
+            messages[-1]["content"] += json_prompt
+
+            json_response = self.get_string_response(messages)
+            response = json_response
+
+        # Parse only the structured response.
+        decoder = json.JSONDecoder()
+        validation_errors = []
+
+        for match in re.finditer(r"\{", json_response):
+            try:
+                data, _ = decoder.raw_decode(
+                    json_response[match.start():]
+                )
+
+                parsed_output = schema.model_validate(data)
+
+                self.logger.info(
+                    "Extracted and validated JSON output successfully"
+                )
+
+                return response, parsed_output
+
+            except (ValueError, TypeError) as e:
+                validation_errors.append(str(e))
+                continue
+
+        error_message = (
+            f"Failed to extract valid JSON for {schema.__name__}: "
+            + (
+                validation_errors[0]
+                if validation_errors
+                else "No JSON object found in model response"
+            )
+        )
+
+        self.logger.error(error_message)
+        raise ValueError(error_message)        
         # assert that schema is the class of a Pydantic model
         assert issubclass(schema, BaseModel), "Schema must be a Pydantic model class"
 
@@ -210,21 +293,17 @@ class LLMInterface(abc.ABC):
                              str(schema.model_json_schema())  }) # json of a Pydantic model
             json_response = self.get_string_response(messages)
 
-            # final response is the combined response
+            # Keep the combined response for logging
             response = response + "\n\n" + json_response
 
-            # first find the last `<\think>` tag and extract the json output after that
-            # 1. Find the last occurrence of `<\think>` 
-            last_think_index = response.rfind("</think>")  # returns -1 if not found
+            # Extract structured JSON only from the second response
+            last_think_index = json_response.rfind("</think>")
 
-            # 2. If found, work only with the substring after that tag
             if last_think_index != -1:
-                substring = response[last_think_index:]
+                substring = json_response[last_think_index + len("</think>"):]
             else:
-                # If the tag isn't there, just search the entire response
-                substring = response
+                substring = json_response
 
-            # 3. Find the first `json { ... }` in that substring
             json_output = re.search(r"json\s*({.*})", substring, re.DOTALL)
 
         else:
@@ -261,7 +340,6 @@ class LLMInterface(abc.ABC):
 
 
 import openai
-
 
 class OpenAILLMInterface(LLMInterface):
     def __init__(self, model_name="gpt-4o", api_key: str = None):

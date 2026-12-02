@@ -22,7 +22,7 @@ from modules.utils.custom_logger import setup_logger
 
 # Define constants.
 
-AEDT_VERSION = "2024.2"
+AEDT_VERSION = "2026.1"
 NG_MODE = False  # Open AEDT UI when it is launched.
 ND_MODE = False  # Run AEDT as a new desktop window.
 

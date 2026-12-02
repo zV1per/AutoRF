@@ -30,8 +30,16 @@ class MetasurfaceDesignAutomation:
         self.config = YAMLConfigManager().load_config(config_name)
 
         # Initialize LLM interfaces
-        self.llm_interface = OpenAILLMInterface()
-        self.llm_interface_o1 = GetLLMInterface(model_name=model_name, model_provider="OpenAI")
+        # Initialize LLM interfaces
+        self.llm_interface = GetLLMInterface(
+            model_name="deepseek-flash",
+            model_provider="OpenAI"
+        )
+
+        self.llm_interface_o1 = GetLLMInterface(
+            model_name="deepseek-v4-pro",
+            model_provider="OpenAI"
+        )
 
         # Initialize modules
         self.demand_translator = DemandTranslator(self.llm_interface)
