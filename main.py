@@ -138,7 +138,17 @@ def main():
         # user_demand = "Design a 2.4GHz patch antenna."
         # user_demand = "Design a programmable metasurface for 2.4GHz phase control of reflected signals for beamforming based wireless coverage extension."
         # user_demand = "Design a metasurface for 79GHz WiFi beamforming using phase control. It should be transmissive, low loss, and low-cost."
-        user_demand = "Design a metasurface for 79GHz WiFi beamforming using phase control. It should be transmissive, low loss, and low-cost."
+        user_demand = "Design a folded substrate-integrated waveguide (SIW) leaky-wave antenna operating in the 23–29.3 GHz frequency range. \
+        By optimizing the geometric parameters of the radiating slots on the top and bottom layers, as well as the coupling slots in the middle layer, \
+        the antenna’s impedance matching and radiation performance particularly near the broadside (normal) radiation condition at 28 GHz are improved,\
+        enabling continuous main-beam scanning from the backward to the forward direction.\
+        Specific objectives are as follows:\
+        1. Achieve continuous beam scanning across the 23–29.3 GHz operating frequency range.\
+        2. Attain a beam scanning range of approximately −27.5° to +14°.\
+        3. Realize broadside radiation near 28 GHz, with the main-beam direction controlled within ±3°.\
+        4. Achieve S11 < -10 dB across the 23–29.3 GHz range.\
+        5. Achieve S11 < -12 dB within the 27.71–28.12 GHz range.\
+        6. Attain a gain greater than 10 dBi near the broadside direction at 28 GHz."
 
         # Automated design process
         optimized_design = design_system.automate_design(user_demand)
